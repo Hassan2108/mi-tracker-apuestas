@@ -101,7 +101,7 @@ def calcular_fraccion_kelly(probabilidad_real, momio_americano):
     f_star = (prob_decimal * b - (1 - prob_decimal)) / b
     return max(0, f_star) 
 
-# --- LÓGICA DE RENDIMIENTO DE EQUIPOS ---
+# --- LÓGICA DE RENDIMIENTO DE EQUIPOS (CON CASTIGO POR DIFERENCIA DE GOLES) ---
 def calcular_rendimiento_equipos(df):
     rendimiento = {}
     if df.empty: return rendimiento
@@ -125,15 +125,31 @@ def calcular_rendimiento_equipos(df):
                         dif_goles = abs(g_loc - g_vis)
                         
                         if "1X" in pron:
-                            if g_loc > g_vis: val = 2 if dif_goles >= 3 else 1 
-                            elif g_loc == g_vis: val = 0 
-                            else: val = -2 if dif_goles >= 3 else -1 
+                            if g_loc > g_vis:
+                                val = 2 if dif_goles >= 3 else 1
+                                # Castigo al visitante según diferencia de goles
+                                if dif_goles >= 3:
+                                    rendimiento[vis] = rendimiento.get(vis, 0) - 2
+                                elif dif_goles == 2:
+                                    rendimiento[vis] = rendimiento.get(vis, 0) - 1
+                            elif g_loc == g_vis:
+                                val = 0
+                            else:
+                                val = -2 if dif_goles >= 3 else -1
                             rendimiento[loc] = rendimiento.get(loc, 0) + val
                             
                         elif "X2" in pron:
-                            if g_vis > g_loc: val = 2 if dif_goles >= 3 else 1
-                            elif g_loc == g_vis: val = 0 
-                            else: val = -2 if dif_goles >= 3 else -1
+                            if g_vis > g_loc:
+                                val = 2 if dif_goles >= 3 else 1
+                                # Castigo al local según diferencia de goles
+                                if dif_goles >= 3:
+                                    rendimiento[loc] = rendimiento.get(loc, 0) - 2
+                                elif dif_goles == 2:
+                                    rendimiento[loc] = rendimiento.get(loc, 0) - 1
+                            elif g_loc == g_vis:
+                                val = 0
+                            else:
+                                val = -2 if dif_goles >= 3 else -1
                             rendimiento[vis] = rendimiento.get(vis, 0) + val
                             
                         elif "12" in pron:
@@ -144,7 +160,7 @@ def calcular_rendimiento_equipos(df):
                             elif g_vis > g_loc:
                                 rendimiento[vis] = rendimiento.get(vis, 0) + bono
                                 rendimiento[loc] = rendimiento.get(loc, 0) - bono
-                            else: 
+                            else:
                                 rendimiento[loc] = rendimiento.get(loc, 0) - 1
                                 rendimiento[vis] = rendimiento.get(vis, 0) - 1
     return rendimiento
@@ -536,7 +552,7 @@ with tab3:
 
                 st.info(f"Mostrando {len(partidos_filtrados)} coincidencias en el rango de {rango_horas[0].strftime('%H:%M')} a {rango_horas[1].strftime('%H:%M')}.")
 
-                # --- NUEVO: SISTEMA DE PAGINACIÓN PROFESIONAL ---
+                # --- SISTEMA DE PAGINACIÓN ---
                 partidos_por_pagina = 100
                 total_paginas = (len(partidos_filtrados) // partidos_por_pagina) + (1 if len(partidos_filtrados) % partidos_por_pagina > 0 else 0)
                 
@@ -551,7 +567,6 @@ with tab3:
                 inicio = (pagina_actual - 1) * partidos_por_pagina
                 fin = inicio + partidos_por_pagina
                 partidos_mostrar = partidos_filtrados[inicio:fin]
-                # ------------------------------------------------
 
                 for i, p in enumerate(partidos_mostrar, start=inicio + 1):
                     liga = p.get("league", {}).get("name", "Liga Desconocida")
